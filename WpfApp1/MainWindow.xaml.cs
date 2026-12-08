@@ -17,8 +17,8 @@ namespace WpfApp1
 
         private DataTable _inputTable;
         private DataTable _resultTable;
-        private int _cons = 3;   // количество ограничений (строк)
-        private int _vars = 2;   // количество переменных (столбцов)
+        private int _cons = 3;   
+        private int _vars = 2;   
         private string _resultMethod = "";
         private string _resultF = "";
         private string _resultPlan = "";
@@ -29,8 +29,6 @@ namespace WpfApp1
             InitializeComponent();
             BuildInputGrid(_cons, _vars);
         }
-
-        // ---------- Цель оптимизации (max / min) ----------
 
         private bool IsMin => CmbGoal.SelectedIndex == 1;
 
@@ -44,13 +42,11 @@ namespace WpfApp1
 
         private void CmbGoal_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_inputTable == null) return; // событие приходит при создании окна
+            if (_inputTable == null) return; 
             _inputTable.Rows[0][0] = GoalLabel();
             UpdateTitle();
             ResetResult();
         }
-
-        // ---------- Таблица ввода ----------
 
         private void BuildInputGrid(int cons, int vars)
         {
@@ -63,7 +59,6 @@ namespace WpfApp1
                 _inputTable.Columns.Add($"x{j + 1}", typeof(string));
             _inputTable.Columns.Add("Запас (bi)", typeof(string));
 
-            // первая строка - коэффициенты целевой функции F = c1*x1 + ... -> max
             DataRow fRow = _inputTable.NewRow();
             fRow[0] = GoalLabel();
             for (int j = 0; j < _vars; j++)
@@ -71,7 +66,6 @@ namespace WpfApp1
             fRow[_vars + 1] = "-";
             _inputTable.Rows.Add(fRow);
 
-            // далее - строки ограничений a_i1*x1 + ... <= b_i
             for (int i = 0; i < _cons; i++)
             {
                 DataRow row = _inputTable.NewRow();
@@ -146,8 +140,6 @@ namespace WpfApp1
             BuildInputGrid(_cons, _vars);
         }
 
-        // ---------- Чтение и проверка данных ----------
-
         private static bool TryParseNumber(object value, out double result)
         {
             string text = (Convert.ToString(value) ?? "").Trim().Replace(',', '.');
@@ -206,8 +198,6 @@ namespace WpfApp1
             return false;
         }
 
-        // ---------- Симплекс-метод ----------
-
         private void BtnSolve_Click(object sender, RoutedEventArgs e)
         {
             InputGrid.CommitEdit(DataGridEditingUnit.Row, true);
@@ -220,7 +210,6 @@ namespace WpfApp1
             int n = _vars;
             int m = _cons;
 
-            // симплекс-таблица: m строк ограничений + F-строка; n столбцов свободных переменных + столбец свободных членов
             double[,] t = new double[m + 1, n + 1];
             string[] basis = new string[m];
             string[] free = new string[n];
@@ -228,7 +217,6 @@ namespace WpfApp1
             for (int j = 0; j < n; j++)
             {
                 free[j] = $"x{j + 1}";
-                // max F: в F-строку пишем -cj; min F заменяем на max(-F), поэтому пишем +cj
                 t[m, j] = IsMin ? c[j] : -c[j];
             }
             for (int i = 0; i < m; i++)
@@ -247,7 +235,6 @@ namespace WpfApp1
             int iteration = 1;
             while (true)
             {
-                // выбор разрешающего столбца - наименьший отрицательный элемент F-строки
                 int k = -1;
                 double minValue = -Eps;
                 for (int j = 0; j < n; j++)
@@ -265,7 +252,6 @@ namespace WpfApp1
                     break;
                 }
 
-                // выбор разрешающей строки - минимальное симплексное отношение
                 int r = -1;
                 double bestRatio = double.MaxValue;
                 var ratios = new StringBuilder();
@@ -312,7 +298,6 @@ namespace WpfApp1
             DisplayResult(t, basis, free, log.ToString());
         }
 
-        // Шаг модифицированных жордановых исключений (формулы пересчета симплекс-таблицы)
         private static double[,] Pivot(double[,] t, int r, int k, int m, int n)
         {
             double p = t[r, k];
@@ -408,7 +393,6 @@ namespace WpfApp1
             int n = _vars;
             int m = _cons;
 
-            // значения всех переменных x1..x(n+m): базисные равны свободным членам, свободные - нулю
             double[] values = new double[n + m];
             for (int i = 0; i < m; i++)
             {
@@ -445,8 +429,6 @@ namespace WpfApp1
             TxtTotalCost.Text = _resultF;
             TxtPlan.Text = _resultPlan;
         }
-
-        // ---------- Экспорт в Excel ----------
 
         private void BtnExport_Click(object sender, RoutedEventArgs e)
         {
@@ -508,8 +490,6 @@ namespace WpfApp1
             ws.Columns().AdjustToContents();
         }
 
-        // ---------- Импорт из Excel ----------
-
         private void BtnImport_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new OpenFileDialog { Filter = "Excel (*.xlsx)|*.xlsx" };
@@ -529,7 +509,6 @@ namespace WpfApp1
 
                     isMin = ws.Cell(2, 1).GetString().ToLower().Contains("min");
 
-                    // строка 1 - заголовки, строка 2 - F, далее ограничения; столбец 1 - подписи, последний - bi
                     cons = lastRowUsed.RowNumber() - 2;
                     vars = lastColUsed.ColumnNumber() - 2;
                     if (cons < 1 || vars < 1 || cons > MaxSize || vars > MaxSize)
@@ -541,7 +520,7 @@ namespace WpfApp1
                     {
                         for (int j = 0; j <= vars; j++)
                         {
-                            if (i == 0 && j == vars) continue; // у F-строки нет запаса bi
+                            if (i == 0 && j == vars) continue; 
                             var cell = ws.Cell(i + 2, j + 2);
                             string text = cell.GetString().Trim();
                             if (!TryParseNumber(text, out double parsed))
