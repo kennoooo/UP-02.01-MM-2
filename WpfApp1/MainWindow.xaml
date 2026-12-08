@@ -1,0 +1,132 @@
+﻿<Window x:Class="WpfApp1.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WpfApp1"
+        mc:Ignorable="d"
+        Title="Симплекс-метод" Height="760" Width="1000">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="TxtInputTitle" Grid.Row="0" Text="Ввод исходных данных"
+                   FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Ограничений (строк):" VerticalAlignment="Center" Margin="0,0,5,0"/>
+            <TextBox x:Name="TxtRows" Text="3" Width="45" Padding="3" Margin="0,0,15,0"
+                     HorizontalContentAlignment="Center">
+                <TextBox.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </TextBox.Resources>
+            </TextBox>
+            <TextBlock Text="Переменных (столбцов):" VerticalAlignment="Center" Margin="0,0,5,0"/>
+            <TextBox x:Name="TxtCols" Text="2" Width="45" Padding="3" Margin="0,0,15,0"
+                     HorizontalContentAlignment="Center">
+                <TextBox.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </TextBox.Resources>
+            </TextBox>
+            <Button x:Name="BtnCreate" Content="Создать таблицу" Padding="12,5" Click="BtnCreate_Click">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
+        </StackPanel>
+
+        <DataGrid x:Name="InputGrid" Grid.Row="2" AutoGenerateColumns="False"
+                  CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
+                  HeadersVisibility="All" GridLinesVisibility="All" RowHeight="34" ColumnWidth="*"
+                  MaxHeight="260" Margin="0,0,0,15">
+            <DataGrid.Resources>
+                <Style TargetType="Border">
+                    <Setter Property="CornerRadius" Value="8"/>
+                </Style>
+            </DataGrid.Resources>
+        </DataGrid>
+
+        <WrapPanel Grid.Row="3" Margin="0,0,0,15">
+            <Button x:Name="BtnSolve" Content="Решить симплекс-методом"
+                    Padding="15,8" Margin="0,0,25,5" Click="BtnSolve_Click"
+                    Background="#E1F0FF" BorderBrush="#0078D7" FontWeight="SemiBold">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
+            <Button x:Name="BtnClear" Content="Очистить" Padding="15,8" Margin="0,0,10,5"
+                    Click="BtnClear_Click">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
+            <Button x:Name="BtnImport" Content="Импорт из Excel" Padding="15,8" Margin="0,0,10,5"
+                    Click="BtnImport_Click">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
+            <Button x:Name="BtnExport" Content="Экспорт в Excel" Padding="15,8" Margin="0,0,0,5"
+                    Click="BtnExport_Click">
+                <Button.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </Button.Resources>
+            </Button>
+        </WrapPanel>
+
+        <TextBlock Grid.Row="4" Text="Решение (итоговая симплекс-таблица и ход решения):"
+                   FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
+
+        <Grid Grid.Row="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="4*"/>
+            </Grid.ColumnDefinitions>
+
+            <DataGrid x:Name="ResultGrid" Grid.Column="0" AutoGenerateColumns="False"
+                      CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="All"
+                      GridLinesVisibility="All" AlternatingRowBackground="#F9F9F9"
+                      RowHeight="36" ColumnWidth="*" VerticalAlignment="Top">
+                <DataGrid.Resources>
+                    <Style TargetType="Border">
+                        <Setter Property="CornerRadius" Value="8"/>
+                    </Style>
+                </DataGrid.Resources>
+            </DataGrid>
+
+            <TextBox x:Name="TxtLog" Grid.Column="2" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     TextWrapping="NoWrap" Padding="6"/>
+        </Grid>
+
+        <Border Grid.Row="6" Background="#F3F3F3" Padding="12" CornerRadius="12" Margin="0,15,0,0">
+            <StackPanel>
+                <TextBlock x:Name="TxtMethodInfo" Text="Введите данные и нажмите «Решить»" FontWeight="Bold" Margin="0,0,0,5"/>
+                <TextBlock x:Name="TxtTotalCost" Text="Целевая функция F(x) = 0" FontSize="16" Foreground="#005A9E" FontWeight="Bold"/>
+                <TextBlock x:Name="TxtPlan" Text="" Margin="0,5,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
