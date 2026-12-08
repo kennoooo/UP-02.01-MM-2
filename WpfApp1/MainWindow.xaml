@@ -46,6 +46,12 @@
                     </Style>
                 </Button.Resources>
             </Button>
+            <TextBlock Text="Цель:" VerticalAlignment="Center" Margin="25,0,5,0"/>
+            <ComboBox x:Name="CmbGoal" Width="190" SelectedIndex="0" VerticalContentAlignment="Center"
+                      SelectionChanged="CmbGoal_SelectionChanged">
+                <ComboBoxItem Content="Максимизировать (max)"/>
+                <ComboBoxItem Content="Минимизировать (min)"/>
+            </ComboBox>
         </StackPanel>
 
         <DataGrid x:Name="InputGrid" Grid.Row="2" AutoGenerateColumns="False"

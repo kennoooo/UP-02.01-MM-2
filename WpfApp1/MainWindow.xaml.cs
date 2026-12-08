@@ -30,6 +30,26 @@ namespace WpfApp1
             BuildInputGrid(_cons, _vars);
         }
 
+        // ---------- Цель оптимизации (max / min) ----------
+
+        private bool IsMin => CmbGoal.SelectedIndex == 1;
+
+        private string GoalLabel() => IsMin ? "F → min" : "F → max";
+
+        private void UpdateTitle()
+        {
+            TxtInputTitle.Text = $"Ввод исходных данных (ограничений: {_cons}, переменных: {_vars}). " +
+                                 $"{GoalLabel()}, ограничения вида ≤, xj ≥ 0";
+        }
+
+        private void CmbGoal_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_inputTable == null) return; // событие приходит при создании окна
+            _inputTable.Rows[0][0] = GoalLabel();
+            UpdateTitle();
+            ResetResult();
+        }
+
         // ---------- Таблица ввода ----------
 
         private void BuildInputGrid(int cons, int vars)
@@ -45,7 +65,7 @@ namespace WpfApp1
 
             // первая строка - коэффициенты целевой функции F = c1*x1 + ... -> max
             DataRow fRow = _inputTable.NewRow();
-            fRow[0] = "F (прибыль)";
+            fRow[0] = GoalLabel();
             for (int j = 0; j < _vars; j++)
                 fRow[j + 1] = "0";
             fRow[_vars + 1] = "-";
@@ -62,7 +82,7 @@ namespace WpfApp1
             }
 
             RefreshInputGridColumns();
-            TxtInputTitle.Text = $"Ввод исходных данных (ограничений: {_cons}, переменных: {_vars}). F → max, ограничения вида ≤, xj ≥ 0";
+            UpdateTitle();
             ResetResult();
         }
 
@@ -208,7 +228,8 @@ namespace WpfApp1
             for (int j = 0; j < n; j++)
             {
                 free[j] = $"x{j + 1}";
-                t[m, j] = -c[j];
+                // max F: в F-строку пишем -cj; min F заменяем на max(-F), поэтому пишем +cj
+                t[m, j] = IsMin ? c[j] : -c[j];
             }
             for (int i = 0; i < m; i++)
             {
@@ -219,6 +240,8 @@ namespace WpfApp1
             }
 
             var log = new StringBuilder();
+            if (IsMin)
+                log.AppendLine("Задача на минимум: решаем эквивалентную задачу F' = -F -> max,\nв F-строке записаны +cj; итоговое F = -F'.\n");
             AppendTable(log, "Таблица 1. Начальный план", BuildTable(t, basis, free));
 
             int iteration = 1;
@@ -393,7 +416,7 @@ namespace WpfApp1
                 values[index] = t[i, n];
             }
 
-            double f = t[m, n];
+            double f = IsMin ? -t[m, n] : t[m, n];
 
             var plan = new StringBuilder();
             for (int j = 0; j < n; j++)
@@ -413,8 +436,8 @@ namespace WpfApp1
 
             _resultTable = dt;
             _resultLog = logText;
-            _resultMethod = "Выбран метод: симплекс-метод";
-            _resultF = $"Целевая функция F(x) = {Fmt(f)} (максимум)";
+            _resultMethod = IsMin ? "Выбран метод: симплекс-метод (поиск минимума)" : "Выбран метод: симплекс-метод (поиск максимума)";
+            _resultF = $"Целевая функция F(x) = {Fmt(f)} ({(IsMin ? "минимум" : "максимум")})";
             _resultPlan = $"Оптимальный план X* = ({plan}); остатки ресурсов (дополнительные переменные) = ({rest})";
 
             TxtLog.Text = logText;
@@ -495,6 +518,7 @@ namespace WpfApp1
             {
                 string[,] values;
                 int cons, vars;
+                bool isMin;
                 using (var wb = new XLWorkbook(dialog.FileName))
                 {
                     var ws = wb.Worksheet(1);
@@ -502,6 +526,8 @@ namespace WpfApp1
                     var lastColUsed = ws.LastColumnUsed();
                     if (lastRowUsed == null || lastColUsed == null)
                         throw new FormatException("Лист пуст.");
+
+                    isMin = ws.Cell(2, 1).GetString().ToLower().Contains("min");
 
                     // строка 1 - заголовки, строка 2 - F, далее ограничения; столбец 1 - подписи, последний - bi
                     cons = lastRowUsed.RowNumber() - 2;
@@ -529,6 +555,7 @@ namespace WpfApp1
                     }
                 }
 
+                CmbGoal.SelectedIndex = isMin ? 1 : 0;
                 BuildInputGrid(cons, vars);
                 TxtRows.Text = cons.ToString();
                 TxtCols.Text = vars.ToString();
